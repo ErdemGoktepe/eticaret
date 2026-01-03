@@ -1,0 +1,315 @@
+@model ECommerceApp.Models.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Sepetim";
+}
+
+<div class="container py-4">
+    <h2 class="mb-4">
+        <i class="bi bi-cart3 me-2"></i>Sepetim
+        <span class="badge bg-primary ms-2" id="cartItemCount">@Model.TotalItems ürün</span>
+    </h2>
+
+    @if (Model.Items.Any())
+    {
+        <div class="row">
+            @* Sepet Ürünleri *@
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="cartTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 100px;">Görsel</th>
+                                        <th>Ürün</th>
+                                        <th class="text-center" style="width: 150px;">Miktar</th>
+                                        <th class="text-end" style="width: 120px;">Birim Fiyat</th>
+                                        <th class="text-end" style="width: 120px;">Toplam</th>
+                                        <th style="width: 50px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr data-product-id="@item.ProductId">
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                                {
+                                                    <img src="@item.ImageUrl" alt="@item.ProductName" 
+                                                         class="img-fluid rounded" style="max-height: 60px;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                                         style="width: 60px; height: 60px;">
+                                                        <i class="bi bi-image text-muted"></i>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <a asp-controller="Home" asp-action="ProductDetail" 
+                                                   asp-route-id="@item.ProductId" class="text-decoration-none">
+                                                    <strong>@item.ProductName</strong>
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <div class="input-group input-group-sm justify-content-center">
+                                                    <button class="btn btn-outline-secondary qty-btn" type="button" 
+                                                            data-action="decrease" data-product-id="@item.ProductId">
+                                                        <i class="bi bi-dash"></i>
+                                                    </button>
+                                                    <input type="number" class="form-control text-center qty-input" 
+                                                           value="@item.Quantity" min="1" max="99" 
+                                                           data-product-id="@item.ProductId" style="max-width: 60px;">
+                                                    <button class="btn btn-outline-secondary qty-btn" type="button" 
+                                                            data-action="increase" data-product-id="@item.ProductId">
+                                                        <i class="bi bi-plus"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <td class="text-end">
+                                                @item.Price.ToString("C", new System.Globalization.CultureInfo("tr-TR"))
+                                            </td>
+                                            <td class="text-end item-total" data-product-id="@item.ProductId">
+                                                <strong>@item.TotalPrice.ToString("C", new System.Globalization.CultureInfo("tr-TR"))</strong>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-danger remove-btn" 
+                                                        data-product-id="@item.ProductId" title="Kaldır">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                @* Sepeti Temizle *@
+                <div class="d-flex justify-content-between">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left me-2"></i>Alışverişe Devam Et
+                    </a>
+                    <button class="btn btn-outline-danger" id="clearCartBtn">
+                        <i class="bi bi-trash me-2"></i>Sepeti Temizle
+                    </button>
+                </div>
+            </div>
+
+            @* Sipariş Özeti *@
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Sipariş Özeti</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Ara Toplam:</span>
+                            <span id="subTotal">@Model.SubTotal.ToString("C", new System.Globalization.CultureInfo("tr-TR"))</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Kargo:</span>
+                            <span id="shippingCost">
+                                @if (Model.ShippingCost == 0)
+                                {
+                                    <span class="text-success">Ücretsiz</span>
+                                }
+                                else
+                                {
+                                    @Model.ShippingCost.ToString("C", new System.Globalization.CultureInfo("tr-TR"))
+                                }
+                            </span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Toplam:</strong>
+                            <strong class="text-primary fs-5" id="cartTotal">
+                                @Model.Total.ToString("C", new System.Globalization.CultureInfo("tr-TR"))
+                            </strong>
+                        </div>
+
+                        @if (Model.SubTotal < 100)
+                        {
+                            <div class="alert alert-info small py-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                @((100 - Model.SubTotal).ToString("C", new System.Globalization.CultureInfo("tr-TR"))) 
+                                daha ekleyin, kargo bedava!
+                            </div>
+                        }
+
+                        @* Sipariş Formu *@
+                        <form asp-controller="Cart" asp-action="Checkout" method="post">
+                            @Html.AntiForgeryToken()
+                            
+                            <div class="mb-3">
+                                <label class="form-label small">Teslimat Adresi</label>
+                                <textarea name="shippingAddress" class="form-control" rows="2" 
+                                          placeholder="Teslimat adresinizi giriniz"></textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label small">Sipariş Notu (Opsiyonel)</label>
+                                <input type="text" name="notes" class="form-control" 
+                                       placeholder="Varsa notunuzu yazın">
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-credit-card me-2"></i>Sipariş Ver
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                @* Güvenli Alışveriş *@
+                <div class="card mt-3">
+                    <div class="card-body text-center text-muted small">
+                        <i class="bi bi-shield-check text-success fs-4 d-block mb-2"></i>
+                        <strong>Güvenli Alışveriş</strong><br>
+                        256-bit SSL şifreleme ile korunuyorsunuz.
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* Boş Sepet *@
+        <div class="text-center py-5">
+            <i class="bi bi-cart-x text-muted" style="font-size: 5rem;"></i>
+            <h3 class="mt-4">Sepetiniz Boş</h3>
+            <p class="text-muted">Sepetinizde henüz ürün bulunmamaktadır.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg mt-3">
+                <i class="bi bi-shop me-2"></i>Alışverişe Başla
+            </a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            
+            // ========== MİKTAR ARTIR/AZALT ==========
+            $('.qty-btn').click(function() {
+                var action = $(this).data('action');
+                var productId = $(this).data('product-id');
+                var input = $('input.qty-input[data-product-id="' + productId + '"]');
+                var currentQty = parseInt(input.val());
+                
+                if (action === 'increase') {
+                    input.val(currentQty + 1);
+                } else if (action === 'decrease' && currentQty > 1) {
+                    input.val(currentQty - 1);
+                }
+                
+                updateQuantity(productId, parseInt(input.val()));
+            });
+            
+            // ========== MİKTAR INPUT DEĞİŞİKLİĞİ ==========
+            $('.qty-input').change(function() {
+                var productId = $(this).data('product-id');
+                var quantity = parseInt($(this).val());
+                
+                if (quantity < 1) {
+                    $(this).val(1);
+                    quantity = 1;
+                }
+                
+                updateQuantity(productId, quantity);
+            });
+            
+            // ========== MİKTAR GÜNCELLE (AJAX) ==========
+            function updateQuantity(productId, quantity) {
+                $.ajax({
+                    url: '/Cart/UpdateQuantity',
+                    type: 'POST',
+                    data: { productId: productId, quantity: quantity },
+                    success: function(response) {
+                        if (response.success) {
+                            // Fiyatları güncelle
+                            $('.item-total[data-product-id="' + productId + '"]').html('<strong>' + response.itemTotal + '</strong>');
+                            $('#subTotal').text(response.subTotal);
+                            $('#cartTotal').text(response.cartTotal);
+                            $('#cartItemCount').text(response.cartCount + ' ürün');
+                            
+                            // Navbar sepet sayısını güncelle
+                            updateNavbarCartBadge(response.cartCount);
+                            
+                            // Kargo
+                            if (response.shippingCost === '₺0,00' || response.shippingCost === '0,00 ₺') {
+                                $('#shippingCost').html('<span class="text-success">Ücretsiz</span>');
+                            } else {
+                                $('#shippingCost').text(response.shippingCost);
+                            }
+                        } else {
+                            showNotification(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showNotification('Bir hata oluştu.', 'error');
+                    }
+                });
+            }
+            
+            // ========== ÜRÜN KALDIR (AJAX) ==========
+            $('.remove-btn').click(function() {
+                var productId = $(this).data('product-id');
+                var row = $('tr[data-product-id="' + productId + '"]');
+                
+                if (confirm('Bu ürünü sepetten kaldırmak istediğinize emin misiniz?')) {
+                    $.ajax({
+                        url: '/Cart/RemoveFromCart',
+                        type: 'POST',
+                        data: { productId: productId },
+                        success: function(response) {
+                            if (response.success) {
+                                row.fadeOut(300, function() {
+                                    $(this).remove();
+                                    
+                                    // Sepet boşsa sayfayı yenile
+                                    if ($('#cartTable tbody tr').length === 0) {
+                                        location.reload();
+                                    }
+                                });
+                                
+                                $('#subTotal').text(response.subTotal);
+                                $('#cartTotal').text(response.cartTotal);
+                                $('#cartItemCount').text(response.cartCount + ' ürün');
+                                updateNavbarCartBadge(response.cartCount);
+                                
+                                showNotification(response.message, 'success');
+                            } else {
+                                showNotification(response.message, 'error');
+                            }
+                        }
+                    });
+                }
+            });
+            
+            // ========== SEPETİ TEMİZLE ==========
+            $('#clearCartBtn').click(function() {
+                if (confirm('Sepetinizi tamamen temizlemek istediğinize emin misiniz?')) {
+                    $.ajax({
+                        url: '/Cart/ClearCart',
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                updateNavbarCartBadge(0);
+                                location.reload();
+                            }
+                        }
+                    });
+                }
+            });
+            
+            // ========== NAVBAR SEPET BADGE GÜNCELLE ==========
+            function updateNavbarCartBadge(count) {
+                $('.cart-badge').text(count);
+            }
+        });
+    </script>
+}
